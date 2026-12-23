@@ -24,7 +24,7 @@ jobs:
       - name: Download project
         uses: actions/checkout@v4
 
-      - name: Install Java and Android tools
+      - name: Install Android SDK
         run: |
           apt-get update
           apt-get install -y openjdk-17-jdk wget unzip
@@ -40,16 +40,12 @@ jobs:
 
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
 
-          java -version
-          sdkmanager --version
-
           yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses || true
 
           sdkmanager --sdk_root="$ANDROID_HOME" \
             "platform-tools" \
             "platforms;android-34" \
             "build-tools;34.0.0" \
-            "cmdline-tools;latest" \
             "cmake;3.10.2.4988404" \
             "ndk;23.2.8568313"
 
@@ -64,8 +60,6 @@ jobs:
 
           cp -r /tmp/godot-templates/templates/* \
             ~/.local/share/godot/export_templates/4.3.stable/
-
-          test -f ~/.local/share/godot/export_templates/4.3.stable/android_debug.apk
 
       - name: Configure Godot Android paths
         run: |
@@ -82,11 +76,15 @@ jobs:
       - name: Import project
         run: godot --headless --editor --path . --quit
 
-      - name: Build APK
+      - name: Validate Android preset
         run: |
+          godot --headless --path . --export-debug "Android" /tmp/test.apk
+
+      - name: Check APK
+        run: |
+          test -s /tmp/test.apk
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/CRITICAL_FORCE.apk
-          test -s build/CRITICAL_FORCE.apk
+          cp /tmp/test.apk build/CRITICAL_FORCE.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
