@@ -1,9 +1,6 @@
 extends Node3D
 
-var player
-var bots = []
-var score = 0
-var round_number = 1
+var player: CharacterBody3D
 
 func _ready():
     create_arena()
@@ -16,22 +13,20 @@ func create_arena():
     mesh.size = Vector3(40, 1, 40)
     floor.mesh = mesh
     floor.position.y = -0.5
-    add_child(floor)
 
     var material = StandardMaterial3D.new()
     material.albedo_color = Color(0.65, 0.55, 0.4)
     floor.material_override = material
 
+    add_child(floor)
+
 func create_player():
     player = CharacterBody3D.new()
     player.name = "Player"
     player.position = Vector3(0, 1, 5)
+    player.set_script(load("res://scripts/player.gd"))
+    player.add_to_group("player")
     add_child(player)
-
-    var camera = Camera3D.new()
-    camera.position.y = 0.6
-    camera.current = true
-    player.add_child(camera)
 
 func create_hud():
     var hud = CanvasLayer.new()
