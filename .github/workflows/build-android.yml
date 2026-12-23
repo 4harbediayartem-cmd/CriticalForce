@@ -14,9 +14,34 @@ jobs:
     container:
       image: barichello/godot-ci:4.3
 
+    env:
+      ANDROID_HOME: /opt/android-sdk
+      ANDROID_SDK_ROOT: /opt/android-sdk
+
     steps:
       - name: Download project
         uses: actions/checkout@v4
+
+      - name: Install Java and Android tools
+        run: |
+          apt-get update
+          apt-get install -y openjdk-17-jdk wget unzip
+          mkdir -p /opt/android-sdk/cmdline-tools
+          cd /tmp
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q commandlinetools-linux-11076708_latest.zip
+          mkdir -p /opt/android-sdk/cmdline-tools/latest
+          mv cmdline-tools/* /opt/android-sdk/cmdline-tools/latest/
+          export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-33" "build-tools;33.0.2"
+
+      - name: Install Godot export templates
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O /tmp/templates.tpz
+          unzip -q /tmp/templates.tpz -d /tmp/godot-templates
+          cp -r /tmp/godot-templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
 
       - name: Import project
         run: godot --headless --editor --path . --quit
